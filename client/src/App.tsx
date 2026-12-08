@@ -459,17 +459,6 @@ export function App() {
           )}
         </section>
 
-        <footer className="mt-12 border-t border-[var(--border)] pt-5 pb-2">
-          <a
-            href="https://github.com/joaopedroremidio70-lab/receitasimples"
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex min-h-10 items-center gap-1.5 text-sm font-semibold text-[var(--accent)]"
-          >
-            Código deste sistema no GitHub
-            <ExternalLink className="h-4 w-4" />
-          </a>
-        </footer>
       </main>
 
       {openRecipe && (
