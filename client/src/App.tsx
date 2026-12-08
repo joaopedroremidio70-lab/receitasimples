@@ -1,6 +1,5 @@
 import { useMemo, useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { SafeAreaTopScrim } from "@hatch/space-sdk/client";
+import { SEED_RECIPES } from "../../server/src/seedData";
 import {
 ArrowLeft,
 Cake,
@@ -13,9 +12,7 @@ Sparkles,
 Users,
 UtensilsCrossed,
 } from "lucide-react";
-import { api, type ApiResponse } from "./api";
-
-type Recipe = ApiResponse<typeof api, "listRecipes">["recipes"][number];
+type Recipe = (typeof SEED_RECIPES)[number] & { id: number; favorite: boolean; ingredientCount: number };
 type CategoryFilter = "todas" | "sobremesa" | "lanche" | "favoritas";
 
 const MONTHS = [
@@ -293,59 +290,73 @@ function RecipeDetail({
 }
 
 export function App() {
-  const queryClient = useQueryClient();
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<CategoryFilter>("todas");
   const [openSlug, setOpenSlug] = useState<string | null>(null);
-
-  const recipesQuery = useQuery({
-    queryKey: ["recipes"],
-    queryFn: () => api.listRecipes({}),
+  const [favorites, setFavorites] = useState<string[]>(() => {
+    try {
+      const saved = localStorage.getItem("receitas-favoritas");
+      return saved ? (JSON.parse(saved) as string[]) : [];
+    } catch {
+      return [];
+    }
   });
 
-  const favoriteMutation = useMutation({
-    mutationFn: async (slug: string) => await api.toggleFavorite({ slug }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["recipes"] }),
-  });
+  const recipes: Recipe[] = useMemo(
+    () => SEED_RECIPES.map((recipe, index) => ({
+      ...recipe,
+      id: index + 1,
+      favorite: favorites.includes(recipe.slug),
+      ingredientCount: recipe.ingredientGroups.reduce((count, group) => count + group.items.length, 0),
+    })),
+    [favorites],
+  );
 
-  const seedMutation = useMutation({
-    mutationFn: async () => await api.seedRecipes({}),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["recipes"] }),
-  });
+  const latestBatch = recipes
+    .map((recipe) => recipe.batch)
+    .filter((batch) => /^\\d{4}-\\d{2}$/.test(batch))
+    .sort()
+    .at(-1) ?? null;
+  const data = { recipes, latestBatch, total: recipes.length };
 
-  const data = recipesQuery.data;
-  const recipes = data?.recipes ?? [];
-  const latestBatch = data?.latestBatch ?? null;
+  const toggleFavorite = (slug: string) => {
+    setFavorites((current) => {
+      const next = current.includes(slug)
+        ? current.filter((item) => item !== slug)
+        : [...current, slug];
+      try {
+        localStorage.setItem("receitas-favoritas", JSON.stringify(next));
+      } catch {
+        // Favorites remain available for the current session if storage is blocked.
+      }
+      return next;
+    });
+  };
 
   const novidades = useMemo(
-    () =>
-      latestBatch
-        ? recipes.filter((r) => r.batch === latestBatch)
-        : [],
+    () => latestBatch ? recipes.filter((recipe) => recipe.batch === latestBatch) : [],
     [recipes, latestBatch],
   );
 
   const filtered = useMemo(() => {
     const q = normalize(search.trim());
-    return recipes.filter((r) => {
-      if (filter === "sobremesa" && r.category !== "sobremesa") return false;
-      if (filter === "lanche" && r.category !== "lanche") return false;
-      if (filter === "favoritas" && !r.favorite) return false;
+    return recipes.filter((recipe) => {
+      if (filter === "sobremesa" && recipe.category !== "sobremesa") return false;
+      if (filter === "lanche" && recipe.category !== "lanche") return false;
+      if (filter === "favoritas" && !recipe.favorite) return false;
       if (!q) return true;
-      if (normalize(r.name).includes(q)) return true;
-      return r.ingredientGroups.some((g) =>
-        g.items.some((item) => normalize(item).includes(q)),
+      if (normalize(recipe.name).includes(q)) return true;
+      return recipe.ingredientGroups.some((group) =>
+        group.items.some((item) => normalize(item).includes(q)),
       );
     });
   }, [recipes, filter, search]);
 
   const openRecipe = openSlug
-    ? recipes.find((r) => r.slug === openSlug) ?? null
+    ? recipes.find((recipe) => recipe.slug === openSlug) ?? null
     : null;
-
-  const desserts = recipes.filter((r) => r.category === "sobremesa").length;
+  const desserts = recipes.filter((recipe) => recipe.category === "sobremesa").length;
   const snacks = recipes.length - desserts;
-
   const chips: { key: CategoryFilter; label: string }[] = [
     { key: "todas", label: "Todas" },
     { key: "sobremesa", label: "Sobremesas" },
@@ -355,8 +366,6 @@ export function App() {
 
   return (
     <div className="min-h-screen bg-[var(--bg)] text-[var(--text)]">
-      <SafeAreaTopScrim backgroundColor="var(--bg)" />
-
       <main className="mx-auto max-w-5xl px-4 pb-10 pt-6 sm:px-6">
         <header>
           <h1 className="font-display text-4xl font-extrabold leading-[1.05] tracking-tight">
@@ -367,152 +376,92 @@ export function App() {
             Sobremesas e lanches simples, com quantidades conferidas. Sem curso,
             sem complicação — só a receita.
           </p>
-          {data && data.total > 0 && (
-            <p className="mt-3 text-sm font-semibold text-[var(--accent)]">
-              {data.total} receitas · {desserts} sobremesas · {snacks} lanches
-              · 10 novas todo mês
-            </p>
-          )}
+          <p className="mt-3 text-sm font-semibold text-[var(--accent)]">
+            {data.total} receitas · {desserts} sobremesas · {snacks} lanches
+          </p>
         </header>
 
-        {recipesQuery.isPending && (
-          <p className="py-16 text-center text-base text-[var(--dim)]">
-            Carregando as receitas…
-          </p>
-        )}
-
-        {recipesQuery.isError && (
-          <div className="py-16 text-center">
-            <p className="text-base text-[var(--text)]">
-              Não consegui carregar as receitas agora.
-            </p>
-            <button
-              type="button"
-              onClick={() => recipesQuery.refetch()}
-              className="mt-4 rounded-full bg-[var(--accent)] px-5 py-2.5 font-semibold text-[var(--on-accent)]"
-            >
-              Tentar de novo
-            </button>
-          </div>
-        )}
-
-        {data && data.total === 0 && (
-          <div className="py-16 text-center">
-            <UtensilsCrossed className="mx-auto h-10 w-10 text-[var(--dim)]" />
-            <p className="mt-3 text-base text-[var(--text)]">
-              As receitas ainda não foram carregadas no sistema.
-            </p>
-            <button
-              type="button"
-              disabled={seedMutation.isPending}
-              onClick={() => seedMutation.mutate()}
-              className="mt-4 rounded-full bg-[var(--accent)] px-5 py-2.5 font-semibold text-[var(--on-accent)] disabled:opacity-60"
-            >
-              {seedMutation.isPending
-                ? "Carregando receitas…"
-                : "Carregar as 30 receitas"}
-            </button>
-            {seedMutation.isError && (
-              <p className="mt-3 text-sm text-red-600">
-                Não deu pra carregar agora. Tenta de novo em instantes.
-              </p>
-            )}
-          </div>
-        )}
-
-        {data && data.total > 0 && (
-          <>
-            {novidades.length > 0 && latestBatch && (
-              <section aria-label="Novidades" className="mt-8">
-                <div className="flex items-baseline justify-between gap-3">
-                  <h2 className="font-display text-2xl font-extrabold">
-                    Novidades de{" "}
-                    {MONTHS[Number(latestBatch.split("-")[1]) - 1] ?? ""}
-                  </h2>
-                  <span className="text-sm font-medium text-[var(--dim)]">
-                    {novidades.length} receitas novas
-                  </span>
-                </div>
-                <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  {novidades.map((r, i) => (
-                    <RecipeCard
-                      key={r.slug}
-                      recipe={r}
-                      isNew
-                      featured={i === 0}
-                      onOpen={setOpenSlug}
-                      onToggleFavorite={(slug) => favoriteMutation.mutate(slug)}
-                    />
-                  ))}
-                </div>
-              </section>
-            )}
-
-            <section aria-label="Todas as receitas" className="mt-10">
+        {novidades.length > 0 && latestBatch && (
+          <section aria-label="Novidades" className="mt-8">
+            <div className="flex items-baseline justify-between gap-3">
               <h2 className="font-display text-2xl font-extrabold">
-                Todas as receitas
+                Novidades de {MONTHS[Number(latestBatch.split("-")[1]) - 1] ?? ""}
               </h2>
-
-              <div className="relative mt-4">
-                <Search className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-[var(--dim)]" />
-                <input
-                  type="search"
-                  aria-label="Buscar receita ou ingrediente"
-                  placeholder="Buscar por nome ou ingrediente…"
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  className="min-h-12 w-full rounded-full bg-[var(--surface)] pl-11 pr-4 text-base text-[var(--text)] ring-1 ring-[var(--border)] placeholder:text-[var(--dim)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)]"
+              <span className="text-sm font-medium text-[var(--dim)]">
+                {novidades.length} receitas novas
+              </span>
+            </div>
+            <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+              {novidades.map((recipe, index) => (
+                <RecipeCard
+                  key={recipe.slug}
+                  recipe={recipe}
+                  isNew
+                  featured={index === 0}
+                  onOpen={setOpenSlug}
+                  onToggleFavorite={toggleFavorite}
                 />
-              </div>
-
-              <div
-                className="mt-3 flex flex-wrap gap-2"
-                role="group"
-                aria-label="Filtrar receitas"
-              >
-                {chips.map((chip) => (
-                  <button
-                    key={chip.key}
-                    type="button"
-                    aria-pressed={filter === chip.key}
-                    onClick={() => setFilter(chip.key)}
-                    className={`min-h-10 rounded-full px-4 text-sm font-semibold transition-colors ${
-                      filter === chip.key
-                        ? "bg-[var(--accent)] text-[var(--on-accent)]"
-                        : "bg-[var(--surface)] text-[var(--text)] ring-1 ring-[var(--border)]"
-                    }`}
-                  >
-                    {chip.label}
-                  </button>
-                ))}
-              </div>
-
-              {filtered.length === 0 ? (
-                <p className="py-12 text-center text-base text-[var(--dim)]">
-                  {filter === "favoritas" && !search
-                    ? "Você ainda não favoritou nenhuma receita. Toque no coração de uma receita pra guardar ela aqui."
-                    : "Nenhuma receita encontrada com essa busca."}
-                </p>
-              ) : (
-                <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                  {filtered.map((r) => (
-                    <RecipeCard
-                      key={r.slug}
-                      recipe={r}
-                      isNew={!!latestBatch && r.batch === latestBatch}
-                      onOpen={setOpenSlug}
-                      onToggleFavorite={(slug) => favoriteMutation.mutate(slug)}
-                    />
-                  ))}
-                </div>
-              )}
-            </section>
-          </>
+              ))}
+            </div>
+          </section>
         )}
+
+        <section aria-label="Todas as receitas" className="mt-10">
+          <h2 className="font-display text-2xl font-extrabold">Todas as receitas</h2>
+          <div className="relative mt-4">
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-[var(--dim)]" />
+            <input
+              type="search"
+              aria-label="Buscar receita ou ingrediente"
+              placeholder="Buscar por nome ou ingrediente…"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              className="min-h-12 w-full rounded-full bg-[var(--surface)] pl-11 pr-4 text-base text-[var(--text)] ring-1 ring-[var(--border)] placeholder:text-[var(--dim)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)]"
+            />
+          </div>
+
+          <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Filtrar receitas">
+            {chips.map((chip) => (
+              <button
+                key={chip.key}
+                type="button"
+                aria-pressed={filter === chip.key}
+                onClick={() => setFilter(chip.key)}
+                className={`min-h-10 rounded-full px-4 text-sm font-semibold transition-colors ${
+                  filter === chip.key
+                    ? "bg-[var(--accent)] text-[var(--on-accent)]"
+                    : "bg-[var(--surface)] text-[var(--text)] ring-1 ring-[var(--border)]"
+                }`}
+              >
+                {chip.label}
+              </button>
+            ))}
+          </div>
+
+          {filtered.length === 0 ? (
+            <p className="py-12 text-center text-base text-[var(--dim)]">
+              {filter === "favoritas" && !search
+                ? "Você ainda não favoritou nenhuma receita. Toque no coração de uma receita pra guardar ela aqui."
+                : "Nenhuma receita encontrada com essa busca."}
+            </p>
+          ) : (
+            <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {filtered.map((recipe) => (
+                <RecipeCard
+                  key={recipe.slug}
+                  recipe={recipe}
+                  isNew={!!latestBatch && recipe.batch === latestBatch}
+                  onOpen={setOpenSlug}
+                  onToggleFavorite={toggleFavorite}
+                />
+              ))}
+            </div>
+          )}
+        </section>
 
         <footer className="mt-12 border-t border-[var(--border)] pt-5 pb-2">
           <a
-            href="https://github.com/joaopedroremidio70-lab/receitasimples.git"
+            href="https://github.com/joaopedroremidio70-lab/receitasimples"
             target="_blank"
             rel="noreferrer"
             className="inline-flex min-h-10 items-center gap-1.5 text-sm font-semibold text-[var(--accent)]"
@@ -528,7 +477,7 @@ export function App() {
           recipe={openRecipe}
           isNew={!!latestBatch && openRecipe.batch === latestBatch}
           onClose={() => setOpenSlug(null)}
-          onToggleFavorite={(slug) => favoriteMutation.mutate(slug)}
+          onToggleFavorite={toggleFavorite}
         />
       )}
     </div>
