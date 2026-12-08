@@ -1,6 +1,5 @@
 @import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&display=swap');
 @import "tailwindcss";
-@import "tailwindcss-safe-area";
 
 @theme {
   --text-xs: 12px;
@@ -25,7 +24,7 @@
 }
 
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
   --bg: #f6f7f1;
   --surface: #ffffff;
   --surface-alt: #edf1e6;
