@@ -20,14 +20,6 @@ const MONTHS = [
   "julho", "agosto", "setembro", "outubro", "novembro", "dezembro",
 ];
 
-function batchLabel(batch: string): string {
-  if (batch === "base") return "Coleção inicial";
-  if (batch === "pack-100") return "Coleção ampliada";
-  const [year, month] = batch.split("-");
-  const m = MONTHS[Number(month) - 1] ?? "";
-  return `Atualização de ${m} de ${year}`;
-}
-
 function normalize(text: string): string {
   return text
     .normalize("NFKD")
@@ -199,9 +191,7 @@ function RecipeDetail({
               )}
               {recipe.category === "sobremesa" ? "Sobremesa" : "Lanche"}
             </span>
-            <span aria-hidden="true">·</span>
-            <span>{batchLabel(recipe.batch)}</span>
-            {isNew && (
+              {isNew && (
               <span className="inline-flex items-center gap-1 rounded-full bg-[var(--highlight)] px-2 py-0.5 font-bold normal-case tracking-normal text-[var(--on-highlight)]">
                 <Sparkles className="h-3.5 w-3.5" /> Novo
               </span>
@@ -211,30 +201,14 @@ function RecipeDetail({
             {recipe.name}
           </h2>
 
-          <dl className="mt-4 grid grid-cols-3 gap-2">
+          <dl className="mt-4 grid grid-cols-2 gap-2">
             <div className="rounded-xl bg-[var(--surface)] p-3 ring-1 ring-[var(--border)]">
               <dt className="text-xs font-medium text-[var(--dim)]">Preparo</dt>
-              <dd className="mt-0.5 text-sm font-semibold text-[var(--text)]">
-                {recipe.prepTime}
-              </dd>
+              <dd className="mt-0.5 text-sm font-semibold text-[var(--text)]">{recipe.prepTime}</dd>
             </div>
             <div className="rounded-xl bg-[var(--surface)] p-3 ring-1 ring-[var(--border)]">
-              <dt className="text-xs font-medium text-[var(--dim)]">
-                {recipe.extraTime ? recipe.extraTime.split(":")[0] : "Extra"}
-              </dt>
-              <dd className="mt-0.5 text-sm font-semibold text-[var(--text)]">
-                {recipe.extraTime
-                  ? recipe.extraTime.replace(/^[^:]+:\s*/, "")
-                  : "—"}
-              </dd>
-            </div>
-            <div className="rounded-xl bg-[var(--surface)] p-3 ring-1 ring-[var(--border)]">
-              <dt className="text-xs font-medium text-[var(--dim)]">
-                Rendimento
-              </dt>
-              <dd className="mt-0.5 text-sm font-semibold text-[var(--text)]">
-                {recipe.yieldText}
-              </dd>
+              <dt className="text-xs font-medium text-[var(--dim)]">Rendimento</dt>
+              <dd className="mt-0.5 text-sm font-semibold text-[var(--text)]">{recipe.yieldText}</dd>
             </div>
           </dl>
 
@@ -372,39 +346,10 @@ export function App() {
             Escolhe uma
             <br />e faz hoje.
           </h1>
-          <p className="mt-3 max-w-md text-base leading-relaxed text-[var(--dim)]">
-            Sobremesas e lanches simples, com quantidades conferidas. Sem curso,
-            sem complicação — só a receita.
-          </p>
           <p className="mt-3 text-sm font-semibold text-[var(--accent)]">
             {data.total} receitas · {desserts} sobremesas · {snacks} lanches
           </p>
         </header>
-
-        {novidades.length > 0 && latestBatch && (
-          <section aria-label="Novidades" className="mt-8">
-            <div className="flex items-baseline justify-between gap-3">
-              <h2 className="font-display text-2xl font-extrabold">
-                Novidades de {MONTHS[Number(latestBatch.split("-")[1]) - 1] ?? ""}
-              </h2>
-              <span className="text-sm font-medium text-[var(--dim)]">
-                {novidades.length} receitas novas
-              </span>
-            </div>
-            <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
-              {novidades.map((recipe, index) => (
-                <RecipeCard
-                  key={recipe.slug}
-                  recipe={recipe}
-                  isNew
-                  featured={index === 0}
-                  onOpen={setOpenSlug}
-                  onToggleFavorite={toggleFavorite}
-                />
-              ))}
-            </div>
-          </section>
-        )}
 
         <section aria-label="Todas as receitas" className="mt-10">
           <h2 className="font-display text-2xl font-extrabold">Todas as receitas</h2>
@@ -413,7 +358,7 @@ export function App() {
             <input
               type="search"
               aria-label="Buscar receita ou ingrediente"
-              placeholder="Buscar por nome ou ingrediente…"
+              placeholder="Buscar receita ou ingrediente"
               value={search}
               onChange={(event) => setSearch(event.target.value)}
               className="min-h-12 w-full rounded-full bg-[var(--surface)] pl-11 pr-4 text-base text-[var(--text)] ring-1 ring-[var(--border)] placeholder:text-[var(--dim)] focus:outline-none focus:ring-2 focus:ring-[var(--accent)]"
