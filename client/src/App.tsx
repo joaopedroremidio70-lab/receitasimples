@@ -314,7 +314,7 @@ export function App() {
 
   const latestBatch = recipes
     .map((recipe) => recipe.batch)
-    .filter((batch) => /^\\d{4}-\\d{2}$/.test(batch))
+    .filter((batch) => /^\d{4}-\d{2}$/.test(batch))
     .sort()
     .at(-1) ?? null;
   const data = { recipes, latestBatch, total: recipes.length };
