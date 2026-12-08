@@ -73,7 +73,7 @@ function AdminPanel() {
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
-  const load = async () => { const rows = await api("recipes?select=*&order=name.asc"); setRecipes(rows || []); };
+  const load = async () => { const rows = await api("rpc/admin_list_recipes", { method: "POST", body: JSON.stringify({ p_password: password }) }); setRecipes(rows || []); };
   const login = async (event: any) => {
     event.preventDefault(); setBusy(true); setError("");
     try {
