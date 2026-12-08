@@ -1,45 +1,46 @@
 # Sistema de Receitas Simples
 
-Web app de receitas simples — só sobremesas e lanches, com quantidades conferidas, busca por nome ou ingrediente, filtro por categoria e favoritas. Sem curso, sem aula: escolhe uma e faz hoje.
+Aplicação web de receitas simples, com foco em sobremesas e lanches.
 
-Repositório: https://github.com/joaopedroremidio70-lab/receitasimples.git
+## Funcionalidades
 
-## O que tem no app
+- Catálogo inicial com 30 receitas.
+- Busca por nome ou ingrediente.
+- Filtros por todas, sobremesas, lanches e favoritas.
+- Página de detalhes com ingredientes, modo de preparo, tempo e rendimento.
+- Favoritos salvos no navegador do usuário.
+- Destaque para as receitas do lote mais recente incluído no catálogo.
 
-- Catálogo de receitas com foto real de cada prato
-- Busca por nome ou ingrediente
-- Filtros: Todas · Sobremesas · Lanches · Favoritas
-- Página de cada receita com ingredientes, modo de preparo, tempos e rendimento
-- Favoritar receitas (coração no card)
-- Seção de novidades com o lote mais recente
-- Atualização mensal: +10 receitas novas todo mês
+## Tecnologias
 
-## Estrutura
+- React
+- Vite
+- Tailwind CSS
+- Lucide Icons
 
-```
-client/          Interface React (busca, filtros, cards, detalhe da receita)
-  src/App.tsx    Tela principal e detalhe da receita
-  src/api.ts     Cliente tipado das ações do servidor
-server/          Ações do servidor e banco de dados
-  src/actions.ts Ações: listar receitas, favoritar, importar e atualizar
-  src/schema.ts  Tabelas: recipes e favorites
-  src/seedData.ts Coleção inicial de receitas verificadas
-drizzle/         Migrações SQL do banco
-space.json       Metadados do app na plataforma Muse
-```
+## Desenvolvimento local
 
-## Como rodar
-
-Pré-requisito: [Bun](https://bun.sh).
+Requisitos: Node.js 20 ou superior.
 
 ```bash
-bun install
-bun run typecheck   # confere os tipos do client e do server
-bun run build       # gera o client (client/dist) e o server (server/dist)
+npm install
+npm run dev
 ```
 
-O app roda na plataforma Muse (runtime TypeScript com ações tipadas e banco próprio); este repositório guarda o código-fonte completo do sistema.
+## Build
 
-## Dados
+```bash
+npm run build
+npm run preview
+```
 
-As receitas vivem no banco do app (`ctx.db`) e as fotos em armazenamento próprio — por isso `app.db`, `blobs/`, `node_modules/` e as pastas de build ficam fora do Git (ver `.gitignore`). O código nunca sobrescreve receitas já salvas: importações inserem só slugs novos e a atualização mensal só adiciona receitas novas.
+## Deploy na Vercel
+
+O projeto usa Vite. A configuração de build está em `vite.config.ts` e `vercel.json`.
+
+- Build command: `npm run build`
+- Output directory: `dist`
+
+## Observação sobre os dados
+
+Esta versão independente da Vercel utiliza o catálogo inicial incluído no repositório. Os favoritos ficam salvos localmente no navegador. A antiga integração com o runtime Hatch, banco gerenciado, armazenamento de imagens e tarefas automáticas foi desacoplada para permitir o build standalone; atualizações mensais automáticas e sincronização de favoritos entre dispositivos exigem um backend persistente e uma integração de agendamento.
