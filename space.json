@@ -1,0 +1,15 @@
+{
+  "description": "A web app for João's Sistema de Receitas Simples, a monthly-updated system of simple dessert and snack recipes to browse, search and cook from, with no courses.",
+  "entry": "client/dist/index.html",
+  "managedCronJobs": [
+    {
+      "id": "sistema-receitas-monthly-update",
+      "action": "refreshMonthlyRecipes",
+      "schedule": "monthly, day 1, morning window (America/Sao_Paulo)"
+    }
+  ],
+  "name": "Sistema de Receitas Simples",
+  "platformVersion": 33,
+  "runtime": "typescript",
+  "slug": "sistema-de-receitas-simples"
+}

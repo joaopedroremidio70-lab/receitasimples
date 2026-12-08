@@ -1,0 +1,22 @@
+# Dependências e builds
+node_modules/
+.bun-cache/
+.space-build/
+.space-build-cvm/
+client/dist/
+client/dist-cvm/
+server/dist/
+*.tsbuildinfo
+
+# Dados do app em execução (banco, fotos e auditorias locais)
+app.db
+app.db-shm
+app.db-wal
+blobs/
+audits/
+
+# Metadados internos da plataforma
+.harness/
+.xmds-icon
+*.muse-github-snapshot-sync.json
+*.muse-github-snapshot-sync.json.tmp-*
