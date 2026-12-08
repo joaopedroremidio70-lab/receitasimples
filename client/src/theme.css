@@ -70,3 +70,7 @@
     min-height: 2rem;
   }
 }
+
+.admin-input { display:block; width:100%; margin-top:8px; min-height:44px; border:1px solid var(--border); border-radius:12px; background:var(--bg); color:var(--text); padding:10px 12px; outline:none; font:inherit; font-weight:400; }
+.admin-input:focus { outline:2px solid var(--accent); outline-offset:1px; }
+textarea.admin-input { resize:vertical; }
